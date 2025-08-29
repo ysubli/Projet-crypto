@@ -1,0 +1,90 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Historique {{ cryptocurrency.symbol }} - Backoffice Crypto{% endblock %}
+{% block page_title %}Historique des prix - {{ cryptocurrency.symbol }}{% endblock %}
+
+{% block page_actions %}
+    <a href="{{ path('admin_cryptocurrencies') }}" class="btn btn-secondary">
+        ← Retour aux cryptomonnaies
+    </a>
+{% endblock %}
+
+{% block content %}
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h5>{{ cryptocurrency.name }}</h5>
+                    <h2 class="crypto-price">{{ cryptocurrency.currentPrice|number_format(8, '.', ',') }} €</h2>
+                    <small>Prix actuel</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h5>Dernière MAJ</h5>
+                    <h4>{{ cryptocurrency.lastUpdated|date('H:i:s') }}</h4>
+                    <small>{{ cryptocurrency.lastUpdated|date('d/m/Y') }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Historique des Prix</h5>
+            <div class="btn-group" role="group">
+                <a href="{{ path('admin_crypto_price_history', {id: cryptocurrency.id, interval: 'minute', days: 1}) }}" 
+                   class="btn btn-sm btn-{{ current_interval == 'minute' and current_days == 1 ? 'primary' : 'outline-primary' }}">1 jour</a>
+                <a href="{{ path('admin_crypto_price_history', {id: cryptocurrency.id, interval: 'hour', days: 7}) }}" 
+                   class="btn btn-sm btn-{{ current_interval == 'hour' and current_days == 7 ? 'primary' : 'outline-primary' }}">7 jours</a>
+                <a href="{{ path('admin_crypto_price_history', {id: cryptocurrency.id, interval: 'hour', days: 30}) }}" 
+                   class="btn btn-sm btn-{{ current_interval == 'hour' and current_days == 30 ? 'primary' : 'outline-primary' }}">30 jours</a>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if price_history %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Heure</th>
+                                <th>Prix</th>
+                                <th>Variation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set previous_price = null %}
+                            {% for history in price_history|reverse %}
+                                {% set current_price = history.priceFloat %}
+                                {% set variation = previous_price ? ((current_price - previous_price) / previous_price * 100) : 0 %}
+                                <tr>
+                                    <td>{{ history.recordedAt|date('d/m/Y') }}</td>
+                                    <td>{{ history.recordedAt|date('H:i:s') }}</td>
+                                    <td class="crypto-price">{{ history.price|number_format(8, '.', ',') }} €</td>
+                                    <td>
+                                        {% if variation > 0 %}
+                                            <span class="text-success">+{{ variation|number_format(2) }}%</span>
+                                        {% elseif variation < 0 %}
+                                            <span class="text-danger">{{ variation|number_format(2) }}%</span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% set previous_price = current_price %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-4">
+                    <h5>Aucun historique disponible</h5>
+                    <p>Les données de prix seront affichées ici une fois collectées.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

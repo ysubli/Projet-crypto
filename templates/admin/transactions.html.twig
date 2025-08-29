@@ -1,0 +1,109 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Transactions - Backoffice Crypto{% endblock %}
+{% block page_title %}Historique des Transactions{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Toutes les Transactions</h5>
+        </div>
+        <div class="card-body">
+            <!-- Filtres simples -->
+            <form method="get" class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <select class="form-select" name="type">
+                        <option value="">Tous les types</option>
+                        {% for key, label in transaction_types %}
+                            <option value="{{ key }}" {{ filters.type == key ? 'selected' : '' }}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="user_id">
+                        <option value="">Tous les utilisateurs</option>
+                        {% for user in users %}
+                            <option value="{{ user.id }}" {{ filters.user_id == user.id ? 'selected' : '' }}>{{ user.fullName }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="show_hidden" {{ filters.show_hidden ? 'checked' : '' }}>
+                        <label class="form-check-label">Afficher les transactions cachées</label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary">Filtrer</button>
+                    <a href="{{ path('admin_transactions') }}" class="btn btn-secondary">Effacer</a>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Utilisateur</th>
+                            <th>Type</th>
+                            <th>Crypto</th>
+                            <th>Montant</th>
+                            <th>Valeur</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                            <tr class="{{ not transaction.isVisible ? 'table-warning' : '' }}">
+                                <td>{{ transaction.createdAt|date('d/m/Y H:i') }}</td>
+                                <td>{{ transaction.user.fullName }}</td>
+                                <td>
+                                    <span class="badge bg-{{ transaction.type == 'buy' ? 'success' : (transaction.type == 'sell' ? 'warning' : 'info') }}">
+                                        {{ transaction.typeLabel }}
+                                    </span>
+                                </td>
+                                <td>{{ transaction.cryptocurrency.symbol }}</td>
+                                <td class="crypto-price">{{ transaction.amount }}</td>
+                                <td class="crypto-price">{{ transaction.totalValue|number_format(2, ',', ' ') }} €</td>
+                                <td>
+                                    {% if transaction.isVisible %}
+                                        <span class="badge bg-success">Visible</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Cachée</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">Aucune transaction trouvée</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if total_pages > 1 %}
+                <nav class="mt-3">
+                    <ul class="pagination justify-content-center">
+                        {% if current_page > 1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ path('admin_transactions', filters|merge({page: current_page - 1})) }}">Précédent</a>
+                            </li>
+                        {% endif %}
+
+                        <li class="page-item active">
+                            <span class="page-link">{{ current_page }} / {{ total_pages }}</span>
+                        </li>
+
+                        {% if current_page < total_pages %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ path('admin_transactions', filters|merge({page: current_page + 1})) }}">Suivant</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

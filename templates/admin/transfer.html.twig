@@ -1,0 +1,156 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Transferts - Backoffice Crypto{% endblock %}
+{% block page_title %}Transferts de Cryptomonnaies{% endblock %}
+
+{% block content %}
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Effectuer un transfert</h5>
+                    <small class="text-muted">
+                        Transférer des cryptomonnaies entre utilisateurs
+                    </small>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="transferForm">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">De (utilisateur source)</label>
+                                <select class="form-select" id="from_user_id" name="from_user_id" required>
+                                    <option value="">Choisir un utilisateur</option>
+                                    {% for user in users %}
+                                        <option value="{{ user.id }}">{{ user.fullName }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Vers (utilisateur destination)</label>
+                                <select class="form-select" id="to_user_id" name="to_user_id" required>
+                                    <option value="">Choisir un utilisateur</option>
+                                    {% for user in users %}
+                                        <option value="{{ user.id }}">{{ user.fullName }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Cryptomonnaie</label>
+                                <select class="form-select" id="cryptocurrency_id" name="cryptocurrency_id" required>
+                                    <option value="">Choisir une cryptomonnaie</option>
+                                    {% for crypto in cryptocurrencies %}
+                                        <option value="{{ crypto.id }}">
+                                            {{ crypto.symbol }} - {{ crypto.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Montant</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="amount" name="amount" 
+                                           step="0.00000001" min="0" required>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="useMaxBalance()">
+                                        Max
+                                    </button>
+                                </div>
+                                <small class="form-text text-muted">
+                                    Solde disponible: <span id="available_balance">-</span>
+                                </small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Notes (optionnel)</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="2" 
+                                      placeholder="Raison du transfert...">Transfert administratif</textarea>
+                        </div>
+
+                        <div class="alert alert-warning">
+                            <strong>Attention:</strong> Ce transfert sera invisible pour les utilisateurs.
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                Effectuer le transfert
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+let currentBalance = 0;
+
+document.getElementById('from_user_id').addEventListener('change', updateBalance);
+document.getElementById('cryptocurrency_id').addEventListener('change', updateBalance);
+
+function updateBalance() {
+    const userId = document.getElementById('from_user_id').value;
+    const cryptoId = document.getElementById('cryptocurrency_id').value;
+    
+    if (userId && cryptoId) {
+        fetch(`{{ path('admin_api_user_wallet', {'id': '__USER_ID__', 'cryptoId': '__CRYPTO_ID__'}) }}`
+              .replace('__USER_ID__', userId)
+              .replace('__CRYPTO_ID__', cryptoId))
+        .then(response => response.json())
+        .then(data => {
+            currentBalance = parseFloat(data.balance);
+            document.getElementById('available_balance').textContent = 
+                currentBalance.toFixed(8) + ' ' + getCryptoSymbol();
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('available_balance').textContent = '-';
+        });
+    } else {
+        document.getElementById('available_balance').textContent = '-';
+    }
+}
+
+function useMaxBalance() {
+    if (currentBalance > 0) {
+        document.getElementById('amount').value = currentBalance.toFixed(8);
+    }
+}
+
+function getCryptoSymbol() {
+    const cryptoSelect = document.getElementById('cryptocurrency_id');
+    const selectedOption = cryptoSelect.options[cryptoSelect.selectedIndex];
+    if (selectedOption && selectedOption.text) {
+        return selectedOption.text.split(' - ')[0];
+    }
+    return '';
+}
+
+// Validation du formulaire
+document.getElementById('transferForm').addEventListener('submit', function(e) {
+    const fromUser = document.getElementById('from_user_id').value;
+    const toUser = document.getElementById('to_user_id').value;
+    const amount = parseFloat(document.getElementById('amount').value);
+    
+    if (fromUser === toUser) {
+        e.preventDefault();
+        alert('L\'utilisateur source et destination ne peuvent pas être identiques');
+        return;
+    }
+    
+    if (amount > currentBalance) {
+        e.preventDefault();
+        alert('Le montant dépasse le solde disponible');
+        return;
+    }
+    
+    if (!confirm('Êtes-vous sûr de vouloir effectuer ce transfert administratif ?')) {
+        e.preventDefault();
+    }
+});
+</script>
+{% endblock %}

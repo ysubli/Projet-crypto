@@ -1,0 +1,121 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Tableau de bord - Backoffice Crypto{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block page_actions %}
+    <button type="button" class="btn btn-primary" onclick="location.reload()">
+        Actualiser
+    </button>
+{% endblock %}
+
+{% block content %}
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Utilisateurs</h5>
+                    <h2 class="text-primary">{{ stats.active_users }}</h2>
+                    <small class="text-muted">{{ stats.total_users }} au total</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Portefeuilles</h5>
+                    <h2 class="text-success">{{ stats.total_wallets }}</h2>
+                    <small class="text-muted">Portefeuilles actifs</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Transactions</h5>
+                    <h2 class="text-info">{{ stats.total_transactions }}</h2>
+                    <small class="text-muted">Total des échanges</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Cryptomonnaies</h5>
+                    <h2 class="text-warning">{{ stats.total_cryptocurrencies }}</h2>
+                    <small class="text-muted">Actives</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Valeur Totale des Portefeuilles</h5>
+                    <h1 class="crypto-price text-dark">{{ stats.total_portfolio_value|number_format(2, ',', ' ') }} €</h1>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Top Cryptomonnaies -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Top Cryptomonnaies</h5>
+                </div>
+                <div class="card-body">
+                    {% for crypto in top_cryptos %}
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-light rounded">
+                            <div>
+                                <strong>{{ crypto.symbol }}</strong><br>
+                                <small class="text-muted">{{ crypto.name }}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="crypto-price fw-bold">{{ crypto.total_value|number_format(2, ',', ' ') }} €</div>
+                                <small class="text-muted">{{ crypto.total_balance }} {{ crypto.symbol }}</small>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center">Aucune cryptomonnaie trouvée</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Récentes -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Transactions Récentes</h5>
+                    <a href="{{ path('admin_transactions') }}" class="btn btn-sm btn-primary">Voir tout</a>
+                </div>
+                <div class="card-body">
+                    {% for transaction in recent_transactions %}
+                        <div class="d-flex justify-content-between align-items-center mb-3 p-2 border-bottom">
+                            <div>
+                                <strong>{{ transaction.user.fullName }}</strong><br>
+                                <small class="text-muted">{{ transaction.createdAt|date('d/m/Y H:i') }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-{{ transaction.type == 'buy' ? 'success' : (transaction.type == 'sell' ? 'warning' : 'info') }}">
+                                    {{ transaction.typeLabel }}
+                                </span><br>
+                                <small class="crypto-price">{{ transaction.amount }} {{ transaction.cryptocurrency.symbol }}</small>
+                            </div>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center">Aucune transaction récente</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends 'admin/base.html.twig' %}
+
+{% block title %}Cryptomonnaies - Backoffice Crypto{% endblock %}
+{% block page_title %}Gestion des Cryptomonnaies{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Liste des Cryptomonnaies</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Symbole</th>
+                            <th>Nom</th>
+                            <th>Prix Actuel</th>
+                            <th>Dernière MAJ</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for crypto in cryptocurrencies %}
+                            <tr>
+                                <td>
+                                    <strong class="badge bg-primary fs-6">{{ crypto.symbol }}</strong>
+                                </td>
+                                <td>{{ crypto.name }}</td>
+                                <td class="crypto-price">
+                                    <strong>{{ crypto.currentPrice|number_format(8, '.', ',') }} €</strong>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ crypto.lastUpdated|date('d/m/Y H:i:s') }}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if crypto.isActive %}
+                                        <span class="badge bg-success">Actif</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Inactif</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-primary" 
+                                            onclick="updatePrice({{ crypto.id }})">
+                                        Actualiser
+                                    </button>
+                                    <a href="{{ path('admin_crypto_price_history', {id: crypto.id}) }}" 
+                                       class="btn btn-sm btn-info">
+                                        Historique
+                                    </a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">Aucune cryptomonnaie trouvée</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+function updatePrice(cryptoId) {
+    fetch(`/admin/api/crypto/${cryptoId}/update-price`, {
+        method: 'POST'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Erreur lors de l\'actualisation du prix');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Erreur de connexion');
+    });
+}
+
+// Auto-refresh toutes les 30 secondes
+setInterval(function() {
+    location.reload();
+}, 30000);
+</script>
+{% endblock %}
